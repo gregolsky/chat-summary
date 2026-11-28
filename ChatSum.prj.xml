@@ -1,0 +1,113 @@
+<TaskerData sr="" dvi="1" tv="6.3.13">
+	<Profile sr="prof1" ve="2">
+		<cdate>1795993200000</cdate>
+		<edate>1795993200000</edate>
+		<id>1</id>
+		<mid0>2</mid0>
+		<nme>ChatSum Notification</nme>
+		<Event sr="con0" ve="2">
+			<code>461</code>
+			<pri>0</pri>
+		</Event>
+	</Profile>
+	<Project sr="proj0" ve="2">
+		<cdate>1795993200000</cdate>
+		<name>ChatSum</name>
+		<pids>1</pids>
+		<tids>2</tids>
+	</Project>
+	<Task sr="task2">
+		<cdate>1795993200000</cdate>
+		<edate>1795993200000</edate>
+		<id>2</id>
+		<nme>ChatSum Send</nme>
+		<pri>100</pri>
+		<Action sr="act0" ve="7">
+			<code>137</code>
+			<label>Only WhatsApp / Messenger</label>
+			<Int sr="arg0" val="0"/>
+			<Str sr="arg1" ve="3"/>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%an</lhs>
+					<op>3</op>
+					<rhs>WhatsApp*/Messenger*</rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act1" ve="7">
+			<code>137</code>
+			<label>Skip group summaries</label>
+			<Int sr="arg0" val="0"/>
+			<Str sr="arg1" ve="3"/>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%ntitle</lhs>
+					<op>2</op>
+					<rhs>WhatsApp/WhatsApp Business/Messenger</rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act2" ve="7">
+			<code>137</code>
+			<label>Skip system notifications</label>
+			<Int sr="arg0" val="0"/>
+			<Str sr="arg1" ve="3"/>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%ntext</lhs>
+					<op>2</op>
+					<rhs>*Checking for new messages*/*Sprawdzanie nowych*</rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act3" ve="7">
+			<code>129</code>
+			<Str sr="arg0" ve="3">// CHATSUM_GROUPS: "Title prefix=label;Other group=label2" (kept on the phone, not in the repo)
+var group = '';
+var t = local('ntitle') || '';
+(global('CHATSUM_GROUPS') || '').split(';').forEach(function (p) {
+  var i = p.lastIndexOf('=');
+  var name = p.slice(0, i);
+  // Exact title, or the title followed by ": sender" / " (3 messages)": a group merely named
+  // "Klasa 2B fake" does not match "Klasa 2B".
+  if (i &gt; 0 &amp;&amp; (t === name || t.indexOf(name + ':') === 0 || t.indexOf(name + ' (') === 0)) group = p.slice(i + 1);
+});
+var body = group ? JSON.stringify({ group: group, title: t, text: local('ntext') || '' }) : '';</Str>
+			<Str sr="arg1" ve="3"/>
+			<Int sr="arg2" val="1"/>
+			<Int sr="arg3" val="45"/>
+		</Action>
+		<Action sr="act4" ve="7">
+			<code>137</code>
+			<label>Not one of the chosen groups</label>
+			<Int sr="arg0" val="0"/>
+			<Str sr="arg1" ve="3"/>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%body</lhs>
+					<op>3</op>
+					<rhs>{*</rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act5" ve="7">
+			<code>339</code>
+			<se>false</se>
+			<Int sr="arg0" val="1"/>
+			<Str sr="arg1" ve="3">%CHATSUM_URL</Str>
+			<Str sr="arg2" ve="3">Content-Type:application/json
+Authorization:Bearer %CHATSUM_TOKEN
+CF-Access-Client-Id:%CHATSUM_CF_ID
+CF-Access-Client-Secret:%CHATSUM_CF_SECRET</Str>
+			<Str sr="arg3" ve="3"/>
+			<Str sr="arg4" ve="3">%body</Str>
+			<Str sr="arg5" ve="3"/>
+			<Str sr="arg6" ve="3"/>
+			<Int sr="arg7" val="30"/>
+			<Int sr="arg8" val="0"/>
+			<Int sr="arg9" val="1"/>
+			<Int sr="arg10" val="0"/>
+		</Action>
+	</Task>
+</TaskerData>

@@ -1,0 +1,12 @@
+# Keeps the digest-pinned images and actions from going stale. Each update is its own PR, tested by CI.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /app
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

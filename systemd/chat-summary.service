@@ -1,0 +1,10 @@
+[Unit]
+Description=chat-summary: per-group Telegram summaries
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=gregolsky
+ExecStart=/home/gregolsky/chat-summary/summarize.sh
+TimeoutStartSec=15min

@@ -1,0 +1,24 @@
+name: test-and-deploy
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Tests run inside the image that ships, so app/Dockerfile is the only place the Node version is pinned.
+      - run: docker build -t chat-summary-app ./app
+      - run: docker run --rm -v "$PWD/app/test.mjs:/app/test.mjs:ro" chat-summary-app node --test --test-timeout=10000 test.mjs
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # The Pi ignores the message body and always deploys origin/main.
+      - run: curl -fsS -d deploy "https://ntfy.sh/$NTFY_TOPIC"
+        env: { NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}" }

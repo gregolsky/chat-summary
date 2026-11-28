@@ -1,0 +1,8 @@
+[Unit]
+Description=chat-summary at 18:00 and 20:00 Warsaw time
+
+[Timer]
+OnCalendar=*-*-* 18,20:00:00 Europe/Warsaw
+
+[Install]
+WantedBy=timers.target

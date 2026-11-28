@@ -1,0 +1,48 @@
+# chat-summary on the Pi. Values come from .env (see .env.example).
+# No published ports: the only way in is the Cloudflare Tunnel, which sits behind Cloudflare Access.
+name: chat-summary
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 64
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  app:
+    <<: *hardening
+    build: ./app
+    image: chat-summary-app
+    environment:
+      INGEST_TOKEN: "${INGEST_TOKEN:?set INGEST_TOKEN in .env}"
+      CHAT_GROUPS:  "${CHAT_GROUPS:?set CHAT_GROUPS in .env}"
+      DB_PATH: /data/chats.db
+    volumes:
+      - data:/data
+    tmpfs: [/tmp]
+    networks: [internal]   # internal-only: the app has no route to the internet
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 60s
+      timeout: 5s
+
+  tunnel:
+    <<: *hardening
+    # cloudflared, build of 2026-11-23, digest pinned 2026-11-28.
+    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}"
+    networks: [internal, egress]
+    depends_on: [app]
+
+networks:
+  internal: { internal: true }
+  egress: {}
+
+volumes:
+  data:
