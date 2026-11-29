@@ -64,7 +64,7 @@ these globals:
 
 | Variable | Value |
 |---|---|
-| `%CHATSUM_URL` | `https://chats.gregolsky.pl/ingest` |
+| `%CHATSUM_URL` | `https://chats.gregolsky.pl/api/v1/ingest` |
 | `%CHATSUM_TOKEN` | `INGEST_TOKEN` from `.env` |
 | `%CHATSUM_KEY` | the secret from the WAF rule |
 | `%CHATSUM_GROUPS` | `Exact group title=label;…`, labels as in `CHAT_GROUPS` |

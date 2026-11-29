@@ -17,7 +17,7 @@ async function withServer(fn, opts = {}) {
   const server = createServer({ store, token: TOKEN, groups: GROUPS, log: (l) => logs.push(l), ...opts }).listen(0);
   await new Promise((r) => server.once('listening', r));
   const { port } = server.address();
-  const post = (body, auth = `Bearer ${TOKEN}`, path = '/ingest') =>
+  const post = (body, auth = `Bearer ${TOKEN}`, path = '/api/v1/ingest') =>
     fetch(`http://127.0.0.1:${port}${path}`, {
       method: 'POST', headers: { authorization: auth },
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -28,7 +28,7 @@ async function withServer(fn, opts = {}) {
 // Sends a raw chunked request (no Content-Length) and returns the status line.
 const rawChunked = (port, bytes) => new Promise((resolve, reject) => {
   const s = net.connect(port, '127.0.0.1', () => {
-    s.write(`POST /ingest HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${TOKEN}\r\nTransfer-Encoding: chunked\r\n\r\n`);
+    s.write(`POST /api/v1/ingest HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${TOKEN}\r\nTransfer-Encoding: chunked\r\n\r\n`);
     const chunk = 'a'.repeat(1024);
     for (let sent = 0; sent < bytes; sent += chunk.length) s.write(`${chunk.length.toString(16)}\r\n${chunk}\r\n`);
   });

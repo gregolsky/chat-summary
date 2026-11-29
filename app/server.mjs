@@ -27,7 +27,7 @@ export function createServer({ store, token, groups, maxPerDay = 1000, log = con
     };
     if (req.method === 'GET' && req.url === '/healthz') return send(200);
     // Same 404 for wrong path, method or token: nothing to learn by probing.
-    if (req.method !== 'POST' || req.url !== '/ingest' ||
+    if (req.method !== 'POST' || req.url !== '/api/v1/ingest' ||
         !timingSafeEqual(sha(req.headers.authorization || ''), want)) {
       req.resume();
       return send(404);
