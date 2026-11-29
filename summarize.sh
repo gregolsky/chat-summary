@@ -3,6 +3,7 @@
 # The cursor only moves after Telegram accepted the message, so a failed run is retried next time.
 set -euo pipefail
 export LC_ALL=C.UTF-8
+export PATH="$HOME/.local/bin:$PATH"   # claude's installer puts it here; systemd's PATH doesn't include it
 cd "$(dirname "$0")"
 
 # One run at a time (timer vs. manual run would send duplicates).

@@ -1,11 +1,11 @@
 # chat-summary
 
-WhatsApp/Messenger notifications from chosen parents' groups → Tasker → Cloudflare Tunnel (behind Access) →
+WhatsApp/Messenger notifications from chosen parents' groups → Tasker → Cloudflare Tunnel (behind a WAF rule) →
 a small Node app on the Pi → SQLite (14 days). At 18:00 and 20:00 the Pi summarises each group's new messages
 with `claude -p`, reading the earlier 14 days as context, and sends one Telegram message per group.
 
 ```
-Tasker ──HTTPS + CF Access service token + bearer──► Cloudflare ──tunnel──► cloudflared ─► app (no ports, no internet)
+Tasker ──HTTPS + X-Chatsum-Key + bearer──► Cloudflare (WAF rule) ──tunnel──► cloudflared ─► app (no ports, no internet)
                                                                                             │ SQLite in a Docker volume
 summarize.sh (systemd timer) ── docker compose exec app node cli.mjs … ── claude -p (no tools) ── Telegram
 ```
@@ -19,11 +19,15 @@ Tests: `node --test app/test.mjs` (Node ≥ 24.2, for `import.meta.main`).
 
 ## Cloudflare (once)
 
-1. Zero Trust → Networks → Tunnels → Create tunnel (cloudflared). Copy the token into `.env` as `TUNNEL_TOKEN`.
-   Public hostname: `chats.gregolsky.pl` → `http://app:8080`.
-2. Zero Trust → Access → Service credentials → create a service token (keep the Client ID and Secret for Tasker).
-3. Access → Applications → Self-hosted, domain `chats.gregolsky.pl`, one policy: action **Service Auth**, include
-   that service token. Nothing else may pass.
+1. Create a tunnel (cloudflared). Put its token straight into `.env` on the Pi as `TUNNEL_TOKEN` (never paste it
+   anywhere else). Route: `chats.gregolsky.pl` → `http://app:8080`.
+2. gregolsky.pl → Security → WAF → Custom rules → Create rule, action **Block**, expression (secret from
+   `openssl rand -hex 32`, the same value goes into Tasker as `%CHATSUM_KEY`):
+   ```
+   (http.host eq "chats.gregolsky.pl" and not any(http.request.headers["x-chatsum-key"][*] eq "<secret>"))
+   ```
+   Requests without the key are dropped at Cloudflare and never reach the Pi. (Cloudflare Access with a service
+   token would be the stronger option, but needs a Zero Trust signup with a payment card.)
 
 ## Pi (once)
 
@@ -62,12 +66,11 @@ these globals:
 |---|---|
 | `%CHATSUM_URL` | `https://chats.gregolsky.pl/ingest` |
 | `%CHATSUM_TOKEN` | `INGEST_TOKEN` from `.env` |
-| `%CHATSUM_CF_ID`, `%CHATSUM_CF_SECRET` | Access service token |
+| `%CHATSUM_KEY` | the secret from the WAF rule |
 | `%CHATSUM_GROUPS` | `Exact group title=label;…`, labels as in `CHAT_GROUPS` |
 
 The XML was written by hand. After import, open the HTTP Request action and check that the URL, the four headers and
-the body are filled in, and turn **Follow Redirects off**: Access redirects to a login page when the token is wrong,
-and following that would look like success.
+the body are filled in, and turn **Follow Redirects off** so an unexpected redirect can't look like success.
 A group matches when the notification title **is** the configured title, or is that title followed by `:` or ` (`
 (WhatsApp's `Group: Sender` and `Group (3 messages): …`). A group merely named `Klasa 2B fake` does not match.
 To check what your phone sends, add a temporary Flash `%an | %ntitle` action and post in each group.

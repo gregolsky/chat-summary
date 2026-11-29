@@ -98,8 +98,7 @@ var body = group ? JSON.stringify({ group: group, title: t, text: local('ntext')
 			<Str sr="arg1" ve="3">%CHATSUM_URL</Str>
 			<Str sr="arg2" ve="3">Content-Type:application/json
 Authorization:Bearer %CHATSUM_TOKEN
-CF-Access-Client-Id:%CHATSUM_CF_ID
-CF-Access-Client-Secret:%CHATSUM_CF_SECRET</Str>
+X-Chatsum-Key:%CHATSUM_KEY</Str>
 			<Str sr="arg3" ve="3"/>
 			<Str sr="arg4" ve="3">%body</Str>
 			<Str sr="arg5" ve="3"/>

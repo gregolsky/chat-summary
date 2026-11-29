@@ -1,5 +1,5 @@
 # chat-summary on the Pi. Values come from .env (see .env.example).
-# No published ports: the only way in is the Cloudflare Tunnel, which sits behind Cloudflare Access.
+# No published ports: the only way in is the Cloudflare Tunnel, behind a WAF rule that requires X-Chatsum-Key.
 name: chat-summary
 
 x-hardening: &hardening
