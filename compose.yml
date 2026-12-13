@@ -32,8 +32,8 @@ services:
 
   tunnel:
     <<: *hardening
-    # cloudflared, build of 2026-11-23, digest pinned 2026-11-28.
-    image: cloudflare/cloudflared@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    # cloudflared 2026.12.0, digest pinned 2026-12-13.
+    image: cloudflare/cloudflared@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: "${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}"
