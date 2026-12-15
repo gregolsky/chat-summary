@@ -35,7 +35,7 @@ Tests: `node --test app/test.mjs` (Node ≥ 24.2, for `import.meta.main`).
 git clone https://github.com/<you>/chat-summary.git ~/chat-summary && cd ~/chat-summary
 cp .env.example .env && chmod 600 .env && $EDITOR .env
 docker compose up -d --build
-curl -fsSL https://claude.ai/install.sh | bash   # then: claude setup-token → CLAUDE_CODE_OAUTH_TOKEN in .env
+curl -fsSL https://claude.ai/install.sh | bash   # then: claude setup-token → CLAUDE_CODE_OAUTH_TOKEN in .env, or better ANTHROPIC_API_KEY in ~/.config/anthropic.env
 sudo cp systemd/chat-summary.* /etc/systemd/system/ && sudo systemctl daemon-reload
 sudo systemctl enable --now chat-summary.timer
 ./summarize.sh                                   # manual run
@@ -73,13 +73,15 @@ The XML was written by hand. After import, open the HTTP Request action and chec
 the body are filled in, and turn **Follow Redirects off** so an unexpected redirect can't look like success.
 A group matches when the notification title **is** the configured title, or is that title followed by `:` or ` (`
 (WhatsApp's `Group: Sender` and `Group (3 messages): …`). A group merely named `Klasa 2B fake` does not match.
-To check what your phone sends, add a temporary Flash `%an | %ntitle` action and post in each group.
+The task reads the notification from `%evtprm1` (app package), `%evtprm2` (title) and `%evtprm3` (text): with
+the Notification event, `%an`, `%ntitle` and `%ntext` stay empty. To check what your phone sends, add
+`setGlobal('CHATSUM_DEBUG', local('evtprm2'));` at the end of the JavaScriptlet and look at the Vars tab.
 
 ## Limits
 
 - Muted chats, the open chat, and messages already read on another device produce no notification and are not logged.
   Set the groups to silent instead of muting them.
-- `%ntext` can be truncated for long messages.
+- The notification text (`%evtprm3`) can be truncated for long messages.
 - No retry queue on the phone: a notification that arrives while the phone has no connection is lost.
 - The same sender sending the exact same text twice within 14 days is stored once (this also absorbs re-posted
   notifications, so the phone doesn't dedupe).

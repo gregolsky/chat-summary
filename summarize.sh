@@ -14,7 +14,13 @@ flock -n 9 || { echo "already running" >&2; exit 0; }
 envval() { sed -n "s/^$1=//p" .env | tail -n 1; }
 TELEGRAM_BOT_TOKEN=$(envval TELEGRAM_BOT_TOKEN)
 TELEGRAM_CHAT_ID=$(envval TELEGRAM_CHAT_ID)
+NO_SUMMARY=$(envval NO_SUMMARY)   # comma-separated labels: still collected, never summarised
 CLAUDE_CODE_OAUTH_TOKEN=$(envval CLAUDE_CODE_OAUTH_TOKEN)
+# The API key lives in one file shared with other Pi jobs; the subscription token is only a fallback.
+ANTHROPIC_API_KEY=$(sed -n 's/^ANTHROPIC_API_KEY=//p' "$HOME/.config/anthropic.env" 2>/dev/null | tail -n 1 || true)
+# An API key, when set, wins: summaries are billed to it instead of the subscription.
+if [ -n "$ANTHROPIC_API_KEY" ]; then cred="ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"
+else cred="CLAUDE_CODE_OAUTH_TOKEN=$CLAUDE_CODE_OAUTH_TOKEN"; fi
 
 telegram() {
   # Bot token goes through a curl config on stdin, so it never shows up in `ps`.
@@ -33,17 +39,18 @@ trap on_exit EXIT
 
 app() { docker compose exec -T app node cli.mjs "$@"; }
 
-# claude gets only its own token, no tools, no MCP servers, no settings files, an empty directory:
+# claude gets only its own credential, no tools, no MCP servers, no settings files, an empty directory:
 # its input is other people's messages.
 summarise() {
-  (cd "$workdir" && env -i HOME="$HOME" PATH="$PATH" LC_ALL=C.UTF-8 CLAUDE_CODE_OAUTH_TOKEN="$CLAUDE_CODE_OAUTH_TOKEN" \
-    claude -p --restricted --tools "" --strict-mcp-config --no-session-persistence --system-prompt "$prompt")
+  (cd "$workdir" && env -i HOME="$HOME" PATH="$PATH" LC_ALL=C.UTF-8 "$cred" \
+    claude -p --model claude-haiku-5-5 --restricted --tools "" --strict-mcp-config --no-session-persistence --system-prompt "$prompt")
 }
 
 prompt=$(app prompt)
 groups=$(app groups)   # labels are validated by the app: [a-z0-9-] only, safe to word-split
 fail=0
 for g in $groups; do
+  case ",$NO_SUMMARY," in *",$g,"*) continue ;; esac
   max=$(app pending "$g")
   [ "$max" = 0 ] && continue
   if ! summary=$(app dump "$g" "$max" | summarise) || [ -z "$summary" ]; then
